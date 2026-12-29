@@ -170,7 +170,7 @@ inline static HRESULT hkCreateDXGIFactory(REFIID riid, IDXGIFactory** ppFactory)
         if (Config::Instance()->DxgiFactoryWrapping.value_or_default())
             *ppFactory = (IDXGIFactory*) (new WrappedIDXGIFactory7(*ppFactory));
         else
-            DxgiFactoryHooks::HookToFactory(*ppFactory, IsFromSpecialK(_ReturnAddress()));
+            DxgiFactoryHooks::HookOrDefer(*ppFactory, IsFromSpecialK(_ReturnAddress()));
     }
 
     CheckLumaAndReShade(*ppFactory);
@@ -233,7 +233,7 @@ inline static HRESULT hkCreateDXGIFactory1(REFIID riid, IDXGIFactory1** ppFactor
         if (Config::Instance()->DxgiFactoryWrapping.value_or_default())
             *ppFactory = (IDXGIFactory1*) (new WrappedIDXGIFactory7(*ppFactory));
         else
-            DxgiFactoryHooks::HookToFactory(*ppFactory, IsFromSpecialK(_ReturnAddress()));
+            DxgiFactoryHooks::HookOrDefer(*ppFactory, IsFromSpecialK(_ReturnAddress()));
     }
 
     CheckLumaAndReShade(*ppFactory);
@@ -298,7 +298,7 @@ inline static HRESULT hkCreateDXGIFactory2(UINT Flags, REFIID riid, IDXGIFactory
         if (Config::Instance()->DxgiFactoryWrapping.value_or_default())
             *ppFactory = (IDXGIFactory2*) (new WrappedIDXGIFactory7(*ppFactory));
         else
-            DxgiFactoryHooks::HookToFactory(*ppFactory, IsFromSpecialK(_ReturnAddress()));
+            DxgiFactoryHooks::HookOrDefer(*ppFactory, IsFromSpecialK(_ReturnAddress()));
     }
 
     CheckLumaAndReShade(*ppFactory);
