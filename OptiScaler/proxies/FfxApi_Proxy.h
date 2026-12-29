@@ -62,6 +62,10 @@ struct CustomFfxModule
     std::string name;
     FfxModule module;
     State::FfxVersionList versions;
+
+    // Only of an FG that can generate more than one frame per game frame (plugin_sdk/optiscaler_plugin.h)
+    int maxGeneratedFrames = 1;
+    PFN_OptiFgSetGeneratedFrames setGeneratedFrames = nullptr;
 };
 
 class FfxApiProxy
@@ -2555,6 +2559,19 @@ class FfxApiProxy
             }
 
             GetMethods(module, exports);
+
+            if (kind == CustomProviders::Kind::FfxFg)
+            {
+                auto max = (PFN_OptiFgMaxGeneratedFrames) exports(OPTI_FG_MAX_GENERATED_FRAMES_NAME);
+                auto set = (PFN_OptiFgSetGeneratedFrames) exports(OPTI_FG_SET_GENERATED_FRAMES_NAME);
+
+                if (max != nullptr && set != nullptr)
+                {
+                    it->second.maxGeneratedFrames = std::clamp((int) max(), 1, 5);
+                    it->second.setGeneratedFrames = set;
+                    LOG_INFO("{} can generate up to {} frames", name, it->second.maxGeneratedFrames);
+                }
+            }
         }
 
         return module.CreateContext != nullptr && module.Query != nullptr ? &it->second : nullptr;

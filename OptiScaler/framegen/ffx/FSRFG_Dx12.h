@@ -42,6 +42,8 @@ class FSRFG_Dx12 : public virtual IFGFeature_Dx12
     ID3D12CommandAllocator* _fgCommandAllocator[BUFFER_COUNT] {};
     UINT64 _fgAllocatorFenceValues[BUFFER_COUNT] {}; // _scFence values
 
+    void UpdateInterpolatedFrameCount();
+
     static FfxApiResourceState GetFfxApiState(D3D12_RESOURCE_STATES state)
     {
         switch (state)
@@ -115,7 +117,8 @@ class FSRFG_Dx12 : public virtual IFGFeature_Dx12
 
     FSRFG_Dx12() : IFGFeature_Dx12(), IFGFeature()
     {
-        //
+        if (_custom != nullptr)
+            _maxInterpolationCount = _custom->maxGeneratedFrames;
     }
 
     ~FSRFG_Dx12();

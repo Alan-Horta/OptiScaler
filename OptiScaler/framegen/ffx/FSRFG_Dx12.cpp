@@ -301,6 +301,25 @@ static void fgLogCallback(uint32_t type, const wchar_t* message)
         spdlog::warn("FFX FG Callback: {}", message_str);
 }
 
+// FSR FG is always 2X, a custom one takes the count while it runs
+void FSRFG_Dx12::UpdateInterpolatedFrameCount()
+{
+    if (_custom == nullptr || _custom->setGeneratedFrames == nullptr)
+        return;
+
+    auto config = Config::Instance();
+    const int target =
+        std::clamp(config->FGInterpolationCount(config->FSRFGInterpolationCount.value_or_default()), 1,
+                   _maxInterpolationCount);
+
+    if (_framesToInterpolate == target)
+        return;
+
+    LOG_INFO("Interpolation count changed {} -> {}", _framesToInterpolate, target);
+    _custom->setGeneratedFrames(target);
+    _framesToInterpolate = target;
+}
+
 bool FSRFG_Dx12::Dispatch()
 {
     LOG_FUNC();
@@ -324,6 +343,8 @@ bool FSRFG_Dx12::Dispatch()
 
     if (state.fsrfgFramePaceTuningChanged)
         ConfigureFramePaceTuning();
+
+    UpdateInterpolatedFrameCount();
 
     _reprojectionActive = config->FGReprojectionEnabled.value_or_default() && HasReprojection();
 
