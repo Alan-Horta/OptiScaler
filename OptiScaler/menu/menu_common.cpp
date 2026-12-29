@@ -6067,7 +6067,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
                 auto fg = state.CurrentFG();
                 auto fptMinVersion =
                     state.currentVkFG != nullptr ? feature_version { 1, 1, 3 } : feature_version { 3, 1, 3 };
-                if (fg != nullptr && strcmp(fg->Name(), "FSR-FG") == 0 && fg->Version() >= fptMinVersion)
+                if (fg != nullptr && state.activeFgOutput == FGOutput::FSRFG && fg->Version() >= fptMinVersion)
                 {
                     ImGui::Spacing();
 
