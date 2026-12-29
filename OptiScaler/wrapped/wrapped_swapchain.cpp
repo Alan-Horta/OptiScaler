@@ -403,6 +403,9 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 
     bool isD3D11 = false;
 
+    // FG presents from another GPU, the state keeps the game's queue and device
+    bool otherGpuOutput = false;
+
     // try to obtain directx objects and find the path
     if (pDevice->QueryInterface(IID_PPV_ARGS(&device)) == S_OK)
     {
@@ -431,11 +434,13 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
         if (Util::CheckForRealObject(__FUNCTION__, cq, (IUnknown**) &realQueue))
             cq = realQueue;
 
+        otherGpuOutput = FGHooks::IsOtherGpuFGOutput(cq);
+
         if (isCurrent)
         {
             State::Instance().swapchainApi = DX12;
 
-            if (State::Instance().currentCommandQueue == nullptr)
+            if (State::Instance().currentCommandQueue == nullptr && !otherGpuOutput)
                 State::Instance().currentCommandQueue = cq;
         }
 
@@ -448,7 +453,7 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 
             _dx12Device = true;
 
-            if (isCurrent)
+            if (isCurrent && !otherGpuOutput)
                 State::Instance().currentD3D12Device = device12;
 
             D3D12Hooks::HookDevice(device12);
@@ -472,7 +477,7 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 
         // If DX12
         if (cq != nullptr)
-            UpscalerInstances::ReadGpuTimes(cq, nullptr);
+            UpscalerInstances::ReadGpuTimes(otherGpuOutput ? State::Instance().currentCommandQueue : cq, nullptr);
         // If DX11
         else
             dx11Device = device;
@@ -513,7 +518,8 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 
             // For the Reflex output (and AntiLag 2 with XeFG), the generated and real frames' presents as DLSSG
             // reports them
-            if (fgIsActive && pDevice != nullptr && pDevice->QueryInterface(IID_PPV_ARGS(&fgPresentQueue)) == S_OK)
+            if (fgIsActive && !otherGpuOutput && pDevice != nullptr &&
+                pDevice->QueryInterface(IID_PPV_ARGS(&fgPresentQueue)) == S_OK)
             {
                 fgFrameMultiplier = fg->GetInterpolatedFrameCount() + 1;
                 InputCommon::fg_output_present(fgPresentQueue, false, fgFrameMultiplier);
@@ -563,6 +569,10 @@ static HRESULT LocalPresent(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
             {
                 if (State::Instance().currentD3D11Device != nullptr)
                     Util::GetDeviceRemovedReason(State::Instance().currentD3D11Device);
+            }
+            else if (otherGpuOutput && device12 != nullptr)
+            {
+                Util::GetDeviceRemovedReason(device12);
             }
             else if (State::Instance().currentD3D12Device != nullptr)
             {
@@ -1435,7 +1445,7 @@ HRESULT STDMETHODCALLTYPE WrappedIDXGISwapChain4::ResizeBuffers1(UINT BufferCoun
 
         _device = realQueue;
 
-        if (IsCurrentSwapchain(this))
+        if (IsCurrentSwapchain(this) && !FGHooks::IsOtherGpuFGOutput(realQueue))
             State::Instance().currentCommandQueue = (ID3D12CommandQueue*) realQueue;
     }
 
