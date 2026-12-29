@@ -18,6 +18,7 @@
 #include <misc/FrameLimit.h>
 
 #include <misc/IdentifyGpu.h>
+#include <hooks/D3D12_Hooks.h>
 #include <hooks/Reflex_Hooks.h>
 #include <low_latency/input/input_common.h>
 #include <low_latency/low_latency_tech/ll_latencyflex2.h>
@@ -81,6 +82,61 @@ static bool IsSameDevice(ID3D12CommandQueue* queue, ID3D12CommandQueue* otherQue
     SAFE_RELEASE(otherDevice);
 
     return result;
+}
+
+// Device the FG swapchain presents from when it isn't the game's, only compared and never used
+static std::atomic<ID3D12Device*> otherGpuOutputDevice = nullptr;
+
+// Doesn't need a current FG swapchain, the library can still present while its context is destroyed
+bool FGHooks::IsOtherGpuFGOutput(IUnknown* presentQueue)
+{
+    ID3D12Device* const outputDevice = otherGpuOutputDevice.load();
+
+    if (outputDevice == nullptr || presentQueue == nullptr)
+        return false;
+
+    ID3D12CommandQueue* queue = nullptr;
+    if (presentQueue->QueryInterface(IID_PPV_ARGS(&queue)) != S_OK)
+        return false;
+
+    ID3D12Device* device = nullptr;
+    const bool result = queue->GetDevice(IID_PPV_ARGS(&device)) == S_OK && device == outputDevice;
+
+    SAFE_RELEASE(device);
+    SAFE_RELEASE(queue);
+
+    return result;
+}
+
+// The FG library's own swapchain goes through the factory hooks, they left its queue and device in the state.
+// Upscalers, FG inputs and overlays need the game's when the library presents from another GPU
+static void KeepGameQueue(ID3D12CommandQueue* gameQueue)
+{
+    auto& state = State::Instance();
+    ID3D12Device* gameDevice = nullptr;
+    ID3D12Device* outputDevice = nullptr;
+
+    if (gameQueue != nullptr && state.currentCommandQueue != nullptr &&
+        gameQueue->GetDevice(IID_PPV_ARGS(&gameDevice)) == S_OK &&
+        state.currentCommandQueue->GetDevice(IID_PPV_ARGS(&outputDevice)) == S_OK)
+    {
+        if (!IsEqualLUID(gameDevice->GetAdapterLuid(), outputDevice->GetAdapterLuid()))
+        {
+            LOG_INFO("FG presents from another GPU, device: {:X}, game device: {:X}", (size_t) outputDevice,
+                     (size_t) gameDevice);
+
+            otherGpuOutputDevice = outputDevice;
+            state.currentCommandQueue = gameQueue;
+            D3D12Hooks::CaptureDevice(gameQueue);
+        }
+        else
+        {
+            otherGpuOutputDevice = nullptr;
+        }
+    }
+
+    SAFE_RELEASE(gameDevice);
+    SAFE_RELEASE(outputDevice);
 }
 
 static void CreateQueueFence(ID3D12CommandQueue* queue, ID3D12Fence** fence, HANDLE* fenceEvent)
@@ -691,6 +747,7 @@ HRESULT FGHooks::CreateSwapChain(IDXGIFactory* pFactory, IUnknown* pDevice, DXGI
         }
         else
         {
+            KeepGameQueue(incomingQueue);
             SetFGQueues(cq, FindFGPresentQueue(pDesc->OutputWindow, previousWrapper));
         }
 
@@ -701,8 +758,12 @@ HRESULT FGHooks::CreateSwapChain(IDXGIFactory* pFactory, IUnknown* pDevice, DXGI
 
     LogFGSwapchainState("FG swapchain creation failed", cq);
 
-    // Reuse may have set the FG present queue
+    // Reuse may have set the FG present queue, and the library can fail after creating its swapchain on another GPU
     State::Instance().currentCommandQueue = incomingQueue;
+
+    if (incomingQueue != nullptr)
+        D3D12Hooks::CaptureDevice(incomingQueue);
+
     cq->Release();
     return E_INVALIDARG;
 }
@@ -834,6 +895,7 @@ HRESULT FGHooks::CreateSwapChainForHwnd(IDXGIFactory* pFactory, IUnknown* pDevic
         }
         else
         {
+            KeepGameQueue(incomingQueue);
             SetFGQueues(cq, FindFGPresentQueue(hWnd, previousWrapper));
         }
 
@@ -844,8 +906,12 @@ HRESULT FGHooks::CreateSwapChainForHwnd(IDXGIFactory* pFactory, IUnknown* pDevic
 
     LogFGSwapchainState("FG swapchain creation failed", cq);
 
-    // Reuse may have set the FG present queue
+    // Reuse may have set the FG present queue, and the library can fail after creating its swapchain on another GPU
     State::Instance().currentCommandQueue = incomingQueue;
+
+    if (incomingQueue != nullptr)
+        D3D12Hooks::CaptureDevice(incomingQueue);
+
     cq->Release();
     return E_INVALIDARG;
 }
