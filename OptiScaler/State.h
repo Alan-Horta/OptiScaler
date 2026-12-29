@@ -404,7 +404,9 @@ class State
 
     // Spoofing
     // For DXVK, it calls DXGI which cause softlock
-    bool skipDxgiLoadChecks = false;
+    // Per thread, otherwise EnumAdapters calls of the game skip the sorting while another thread is detecting the GPUs.
+    // It then gets a mix of both orders, one adapter twice and another one never
+    inline static constinit thread_local bool skipDxgiLoadChecks = false;
     bool skipParentWrapping = false;
 
     // quirks
