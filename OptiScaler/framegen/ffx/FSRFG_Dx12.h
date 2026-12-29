@@ -45,6 +45,8 @@ class FSRFG_Dx12 : public virtual IFGFeature_Dx12
     ID3D12CommandAllocator* _fgCommandAllocator[BUFFER_COUNT] {};
     UINT64 _fgAllocatorFenceValues[BUFFER_COUNT] {}; // _scFence values
 
+    void UpdateInterpolatedFrameCount();
+
     static FfxApiResourceState GetFfxApiState(D3D12_RESOURCE_STATES state)
     {
         // FFX reads the inputs in it, one that is readable already needs no barrier whatever else it can be used for
@@ -119,7 +121,8 @@ class FSRFG_Dx12 : public virtual IFGFeature_Dx12
 
     FSRFG_Dx12() : IFGFeature_Dx12(), IFGFeature()
     {
-        //
+        if (_custom != nullptr)
+            _maxInterpolationCount = _custom->maxGeneratedFrames;
     }
 
     ~FSRFG_Dx12();

@@ -15,6 +15,7 @@
 #include <framegen/xefg/XeFG_Dx12.h>
 #include <proxies/KernelBase_Proxy.h>
 #include <proxies/Streamline_Proxy.h>
+#include <proxies/FfxApi_Proxy.h>
 #include <imgui/ImGuiNotify.hpp>
 
 #include <json.hpp>
@@ -449,6 +450,14 @@ static int OutputMaxInterpolationCount()
 
         if (xefgMax > 0)
             return xefgMax;
+    }
+
+    // A custom FG knows without a device, but it's only for D3D12
+    if (state.activeFgOutput == FGOutput::FSRFG && state.currentVkFG == nullptr &&
+        (state.currentD3D12Device != nullptr || state.LastD3D12Device() != nullptr))
+    {
+        if (auto custom = FfxApiProxy::ActiveCustomFgDx12(); custom != nullptr)
+            return custom->maxGeneratedFrames;
     }
 
     return 1;

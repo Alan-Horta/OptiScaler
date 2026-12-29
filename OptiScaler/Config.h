@@ -840,6 +840,7 @@ class Config
     CustomOptional<bool> FSRFGEnableWatermark { false };
     // Custom FFX FG name (misc/CustomProviders.h) used by FSR FG, empty for the regular one
     CustomOptional<std::string, NoDefault> FSRFGProvider;
+    CustomOptional<int> FSRFGInterpolationCount { 1 }; // Only for a custom FG that supports more than one
 
     // XeFG
     CustomOptional<bool> FGXeFGIgnoreInitChecks { false };

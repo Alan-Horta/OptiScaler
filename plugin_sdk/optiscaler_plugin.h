@@ -198,6 +198,18 @@ extern "C"
     // Exported by the plugin. Return false to not use the API (nothing registered is kept).
     typedef bool (*PFN_OptiPluginInit)(const OptiPluginApi* api, OptiPlugin* plugin);
 
+    // Optional exports of a custom ffx_fg dll that can generate more than one frame per game frame.
+    // Without both of them it's used at 2X only.
+
+    // The most it can generate per game frame, 2 is 3X. Can be called before any context exists
+#define OPTI_FG_MAX_GENERATED_FRAMES_NAME "OptiFgMaxGeneratedFrames"
+    typedef uint32_t (*PFN_OptiFgMaxGeneratedFrames)(void);
+
+    // How many to generate from now on, between 1 and the most. Called when the user or the game changes it, from the
+    // game's threads and while frames are being generated: it has to be quick
+#define OPTI_FG_SET_GENERATED_FRAMES_NAME "OptiFgSetGeneratedFrames"
+    typedef void (*PFN_OptiFgSetGeneratedFrames)(uint32_t count);
+
 #define OPTI_PLUGIN_INIT_NAME "OptiPluginInit"
 
 #ifdef __cplusplus

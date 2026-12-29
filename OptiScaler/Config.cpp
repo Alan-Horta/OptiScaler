@@ -167,6 +167,10 @@ bool Config::Reload(std::filesystem::path iniPath)
             FSRFGEnableWatermark.set_from_config(readBool("FSRFG", "EnableWatermark"));
             FSRFGDisableFlipMetering.set_from_config(readBool("FSRFG", "DisableFlipMetering"));
             FSRFGProvider.set_from_config(readString("FSRFG", "Provider"));
+            FSRFGInterpolationCount.set_from_config(readInt("FSRFG", "InterpolationCount"));
+            if (FSRFGInterpolationCount.has_value() &&
+                (FSRFGInterpolationCount.value() < 1 || FSRFGInterpolationCount.value() > 5))
+                FSRFGInterpolationCount.reset();
         }
 
         // OptiFG
@@ -1542,6 +1546,8 @@ bool Config::SaveIni()
         ini.SetValue("FSRFG", "DisableFlipMetering",
                      GetBoolValue(Instance()->FSRFGDisableFlipMetering.value_for_config()).c_str());
         ini.SetValue("FSRFG", "Provider", Instance()->FSRFGProvider.value_for_config().value_or("auto").c_str());
+        ini.SetValue("FSRFG", "InterpolationCount",
+                     GetIntValue(Instance()->FSRFGInterpolationCount.value_for_config()).c_str());
     }
 
     // XeFG output

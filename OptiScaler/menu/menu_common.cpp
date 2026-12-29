@@ -5900,12 +5900,16 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             {
                 ImGui::PushItemWidth(115.0f * menuResScale);
 
-                auto currentName = StrFmt("FSR %s", state.ffxFGVersionNames[_ffxFGIndex]);
+                // A custom provider isn't always FSR
+                const bool customFG = state.currentVkFG == nullptr && FfxApiProxy::ActiveCustomFgDx12() != nullptr;
+                const char* fgName = customFG ? state.activeFsrFgProvider.c_str() : "FSR";
+
+                auto currentName = StrFmt("%s %s", fgName, state.ffxFGVersionNames[_ffxFGIndex]);
                 if (ImGui::BeginCombo("FFX FG Version", currentName.c_str()))
                 {
                     for (int n = 0; n < state.ffxFGVersionIds.size(); n++)
                     {
-                        auto name = StrFmt("FSR %s", state.ffxFGVersionNames[n]);
+                        auto name = StrFmt("%s %s", fgName, state.ffxFGVersionNames[n]);
                         if (ImGui::Selectable(name.c_str(), config->FfxFGIndex.value_or_default() == n))
                         {
                             _ffxFGIndex = n;
@@ -5922,7 +5926,10 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
                 ShowTooltip("List of FGs reported by FFX SDK");
             }
 
-            RenderFGModeSlider(ctx, "Frame Gen##fsrfg", 1, nullptr);
+            // A custom FG can generate more and takes a new count without a restart
+            const int maxCount = fgOutput != nullptr ? std::max(fgOutput->GetMaxInterpolationCount(), 1) : 1;
+            RenderFGModeSlider(ctx, "Frame Gen##fsrfg", maxCount,
+                               maxCount > 1 ? &config->FSRFGInterpolationCount : nullptr, nullptr, maxCount > 1);
 
             bool fgAsync = config->FGAsync.value_or_default();
             if (ImGui::Checkbox("Allow Async", &fgAsync))
