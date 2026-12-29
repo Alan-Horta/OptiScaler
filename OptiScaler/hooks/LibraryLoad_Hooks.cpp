@@ -23,6 +23,7 @@
 #include <spoofing/Dxgi_Spoofing.h>
 
 #include <hooks/Dxgi_Hooks.h>
+#include <hooks/DxgiFactory_Hooks.h>
 #include <hooks/D3D11_Hooks.h>
 #include <hooks/D3D12_Hooks.h>
 #include <hooks/Vulkan_Hooks.h>
@@ -484,6 +485,11 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
                 // otherwise the Vulkan hooks treat DXVK's instance and device as a Vulkan game's
                 ScopedCreatingD3DDevice creatingD3DDevice {};
 
+                // The overlay hooks the factory after our export hooks return. Hooking the factory inside them would put
+                // the overlay above Opti: it would hook the wrapped swapchain's Present and later mix it up with dxgi's
+                // when something else creates a plain swapchain (e.g. REFramework)
+                DxgiFactoryHooks::ScopedDeferHooks deferHooks {};
+
                 auto ocResult = DxgiProxy::CreateDxgiFactory_Hooked()(__uuidof(factory), &factory);
                 LOG_DEBUG("CreateDxgiFactory result: {:X}", ocResult);
 
@@ -491,7 +497,6 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
                 {
                     factoryCreated = true;
                     LOG_DEBUG("CreateDxgiFactory ok");
-                    factory->Release();
                 }
 
                 ocResult = DxgiProxy::CreateDxgiFactory1_Hooked()(__uuidof(factory1), &factory1);
@@ -500,7 +505,6 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
                 if (ocResult == S_OK && factory1 != nullptr)
                 {
                     LOG_DEBUG("CreateDxgiFactory1 ok");
-                    factory1->Release();
                 }
 
                 ocResult = DxgiProxy::CreateDxgiFactory2_Hooked()(0, __uuidof(factory2), &factory2);
@@ -509,8 +513,19 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
                 if (ocResult == S_OK && factory2 != nullptr)
                 {
                     LOG_DEBUG("CreateDxgiFactory2 ok");
-                    factory2->Release();
                 }
+
+                // The overlay is in place, now hook on top of it
+                deferHooks.Finish(factory != nullptr ? factory : factory1 != nullptr ? factory1 : factory2);
+
+                if (factory != nullptr)
+                    factory->Release();
+
+                if (factory1 != nullptr)
+                    factory1->Release();
+
+                if (factory2 != nullptr)
+                    factory2->Release();
 
                 insideThisCode = factoryCreated;
             }

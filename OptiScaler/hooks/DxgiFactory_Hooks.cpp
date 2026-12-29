@@ -328,6 +328,35 @@ bool DxgiFactoryHooks::PrepareDx12InteropDesc1(DXGI_SWAP_CHAIN_DESC1& desc, bool
     return true;
 }
 
+void DxgiFactoryHooks::HookOrDefer(IDXGIFactory* pFactory, bool fromSpecialK)
+{
+    if (!_deferHooks)
+    {
+        HookToFactory(pFactory, fromSpecialK);
+        return;
+    }
+
+    _hooksDeferred = true;
+    _deferredFromSpecialK |= fromSpecialK;
+}
+
+void DxgiFactoryHooks::ScopedDeferHooks::Finish(IDXGIFactory* pFactory)
+{
+    const bool deferred = _hooksDeferred;
+    const bool fromSpecialK = _deferredFromSpecialK;
+    Reset();
+
+    if (deferred)
+        HookToFactory(pFactory, fromSpecialK);
+}
+
+void DxgiFactoryHooks::ScopedDeferHooks::Reset()
+{
+    _deferHooks = false;
+    _hooksDeferred = false;
+    _deferredFromSpecialK = false;
+}
+
 void DxgiFactoryHooks::HookToFactory(IDXGIFactory* pFactory, bool fromSpecialK)
 {
     // Factories can be created from several threads

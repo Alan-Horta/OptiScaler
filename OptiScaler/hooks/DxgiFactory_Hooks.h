@@ -12,6 +12,25 @@ class DxgiFactoryHooks
     static void HookToFactory(IDXGIFactory* pFactory, bool fromSpecialK = false);
     static void HookToDLSSGFactory(IDXGIFactory* pFactory);
 
+    // For the export hooks, waits for ScopedDeferHooks when this thread has one
+    static void HookOrDefer(IDXGIFactory* pFactory, bool fromSpecialK);
+
+    // Lets an overlay hook the factories created on this thread before Opti does
+    class ScopedDeferHooks
+    {
+      public:
+        ScopedDeferHooks() { _deferHooks = true; }
+        ~ScopedDeferHooks() { Reset(); }
+        ScopedDeferHooks(const ScopedDeferHooks&) = delete;
+        ScopedDeferHooks& operator=(const ScopedDeferHooks&) = delete;
+
+        // Hooks now if an export hook wanted to
+        void Finish(IDXGIFactory* pFactory);
+
+      private:
+        static void Reset();
+    };
+
     // Dx11wDx12 FG swapchain descs
     static bool IsTearingSupported(IDXGIFactory* factory);
     static bool PrepareDx12FlipFormat(DXGI_FORMAT& format);
@@ -22,6 +41,10 @@ class DxgiFactoryHooks
     static void ResolveInteropSize(HWND hWnd, UINT& width, UINT& height);
 
   private:
+    inline static thread_local bool _deferHooks = false;
+    inline static thread_local bool _hooksDeferred = false;
+    inline static thread_local bool _deferredFromSpecialK = false;
+
     using PFN_EnumAdapterByGpuPreference =
         rewrite_signature<decltype(&IDXGIFactory6::EnumAdapterByGpuPreference)>::type;
     using PFN_EnumAdapterByLuid = rewrite_signature<decltype(&IDXGIFactory4::EnumAdapterByLuid)>::type;
