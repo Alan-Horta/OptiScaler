@@ -39,6 +39,9 @@ static FfxApiResource GetFfxResource(const VkFGResource& resource, uint32_t stat
     if (ffxApiIsDepthFormat(resource.format))
         desc.usage |= FFX_API_RESOURCE_USAGE_DEPTHTARGET;
 
+    if (ffxApiIsStencilFormat(resource.format))
+        desc.usage |= FFX_API_RESOURCE_USAGE_STENCILTARGET;
+
     return ffxApiGetResourceVK(resource.image, desc, state);
 }
 
