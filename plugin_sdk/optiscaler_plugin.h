@@ -198,7 +198,7 @@ extern "C"
     // Exported by the plugin. Return false to not use the API (nothing registered is kept).
     typedef bool (*PFN_OptiPluginInit)(const OptiPluginApi* api, OptiPlugin* plugin);
 
-    // Optional exports of a custom ffx_fg dll that can generate more than one frame per game frame.
+    // Optional exports of a custom ffx_fg(_vk) dll that can generate more than one frame per game frame.
     // Without both of them it's used at 2X only.
 
     // The most it can generate per game frame, 2 is 3X. Can be called before any context exists
@@ -210,7 +210,7 @@ extern "C"
 #define OPTI_FG_SET_GENERATED_FRAMES_NAME "OptiFgSetGeneratedFrames"
     typedef void (*PFN_OptiFgSetGeneratedFrames)(uint32_t count);
 
-    // Optional export of a custom ffx_fg dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
+    // Optional export of a custom ffx_fg(_vk) dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
     // FFX only takes those flags with a new context, so when the game changes one OptiScaler recreates it and pauses
     // for some frames. Not for the ones returned here: the context keeps the flags it was created with.
     // With ..._ENABLE_ASYNC_WORKLOAD_SUPPORT the menu also hides "Allow Async".
