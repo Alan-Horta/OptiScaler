@@ -72,6 +72,9 @@ struct CustomFfxModule
 
     // Only of a Vulkan FG that wants the window of its swapchain
     PFN_OptiFgSetWindow setWindow = nullptr;
+
+    // Only of a Vulkan FG that presents without Vulkan
+    PFN_OptiFgSetPresentCallback setPresentCallback = nullptr;
 };
 
 class FfxApiProxy
@@ -2573,7 +2576,11 @@ class FfxApiProxy
             GetMethods(module, exports);
 
             if (kind == CustomProviders::Kind::FfxFgVk)
+            {
                 it->second.setWindow = (PFN_OptiFgSetWindow) exports(OPTI_FG_SET_WINDOW_NAME);
+                it->second.setPresentCallback =
+                    (PFN_OptiFgSetPresentCallback) exports(OPTI_FG_SET_PRESENT_CALLBACK_NAME);
+            }
 
             if (kind == CustomProviders::Kind::FfxFg || kind == CustomProviders::Kind::FfxFgVk)
             {

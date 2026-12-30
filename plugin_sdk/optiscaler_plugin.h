@@ -215,6 +215,12 @@ extern "C"
 #define OPTI_FG_SET_WINDOW_NAME "OptiFgSetWindow"
     typedef void (*PFN_OptiFgSetWindow)(void* window);
 
+    // Optional export of a custom ffx_fg_vk dll that presents without Vulkan: gets what to call after every frame it
+    // shows, real or generated, for the FPS counter. Called before every creation of its swapchain context.
+    // onPresented returns right away and can be called from any thread
+#define OPTI_FG_SET_PRESENT_CALLBACK_NAME "OptiFgSetPresentCallback"
+    typedef void (*PFN_OptiFgSetPresentCallback)(void (*onPresented)(void));
+
 #define OPTI_PLUGIN_INIT_NAME "OptiPluginInit"
 
 #ifdef __cplusplus
