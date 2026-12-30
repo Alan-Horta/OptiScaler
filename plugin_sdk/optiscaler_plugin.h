@@ -205,6 +205,7 @@ extern "C"
     // Optional export of a custom ffx_fg dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
     // FFX only takes those flags with a new context, so when the game changes one OptiScaler recreates it and pauses
     // for some frames. Not for the ones returned here: the context keeps the flags it was created with.
+    // With ..._ENABLE_ASYNC_WORKLOAD_SUPPORT the menu also hides "Allow Async".
 #define OPTI_FG_UNUSED_CREATE_FLAGS_NAME "OptiFgUnusedCreateFlags"
     typedef uint32_t (*PFN_OptiFgUnusedCreateFlags)(void);
 
