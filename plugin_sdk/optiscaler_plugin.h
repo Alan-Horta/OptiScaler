@@ -210,6 +210,12 @@ extern "C"
 #define OPTI_FG_SET_GENERATED_FRAMES_NAME "OptiFgSetGeneratedFrames"
     typedef void (*PFN_OptiFgSetGeneratedFrames)(uint32_t count);
 
+    // Optional export of a custom ffx_fg dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
+    // FFX only takes those flags with a new context, so when the game changes one OptiScaler recreates it and pauses
+    // for some frames. Not for the ones returned here: the context keeps the flags it was created with.
+#define OPTI_FG_UNUSED_CREATE_FLAGS_NAME "OptiFgUnusedCreateFlags"
+    typedef uint32_t (*PFN_OptiFgUnusedCreateFlags)(void);
+
 #define OPTI_PLUGIN_INIT_NAME "OptiPluginInit"
 
 #ifdef __cplusplus
