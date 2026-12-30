@@ -1517,11 +1517,19 @@ void FSRFG_Dx12::EvaluateState(ID3D12Device* device, FG_Constants& fgConstants)
     }
 
     // DLSSG can update flags in eval, FSR FG requires context recreation for this
-    CheckAndUpdateFlag<FG_Flags::Hdr>(fgConstants.flags, "HDR");
-    CheckAndUpdateFlag<FG_Flags::InfiniteDepth>(fgConstants.flags, "Infinite Depth");
-    CheckAndUpdateFlag<FG_Flags::InvertedDepth>(fgConstants.flags, "Inverted Depth");
-    CheckAndUpdateFlag<FG_Flags::JitteredMVs>(fgConstants.flags, "Jittered MVs");
-    CheckAndUpdateFlag<FG_Flags::DisplayResolutionMVs>(fgConstants.flags, "Display Resolution MVs");
+    // Except for the ones a custom provider says it doesn't use
+    const uint32_t unused = _custom != nullptr ? _custom->unusedCreateFlags : 0;
+
+    if ((unused & FFX_FRAMEGENERATION_ENABLE_HIGH_DYNAMIC_RANGE) == 0)
+        CheckAndUpdateFlag<FG_Flags::Hdr>(fgConstants.flags, "HDR");
+    if ((unused & FFX_FRAMEGENERATION_ENABLE_DEPTH_INFINITE) == 0)
+        CheckAndUpdateFlag<FG_Flags::InfiniteDepth>(fgConstants.flags, "Infinite Depth");
+    if ((unused & FFX_FRAMEGENERATION_ENABLE_DEPTH_INVERTED) == 0)
+        CheckAndUpdateFlag<FG_Flags::InvertedDepth>(fgConstants.flags, "Inverted Depth");
+    if ((unused & FFX_FRAMEGENERATION_ENABLE_MOTION_VECTORS_JITTER_CANCELLATION) == 0)
+        CheckAndUpdateFlag<FG_Flags::JitteredMVs>(fgConstants.flags, "Jittered MVs");
+    if ((unused & FFX_FRAMEGENERATION_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS) == 0)
+        CheckAndUpdateFlag<FG_Flags::DisplayResolutionMVs>(fgConstants.flags, "Display Resolution MVs");
 
     if (_maxRenderWidth != 0 && _maxRenderHeight != 0 && IsActive() && !IsPaused() &&
         (fgConstants.displayWidth > _maxRenderWidth || fgConstants.displayHeight > _maxRenderHeight))
