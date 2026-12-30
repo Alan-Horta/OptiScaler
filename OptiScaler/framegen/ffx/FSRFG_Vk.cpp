@@ -726,12 +726,54 @@ bool FSRFG_Vk::Shutdown()
     return true;
 }
 
+const char* FSRFG_Vk::Name() { return _custom != nullptr ? State::Instance().activeFsrFgProvider.c_str() : "FSR-FG"; }
+
+void FSRFG_Vk::UpdateInterpolatedFrameCount()
+{
+    if (_custom == nullptr || _custom->setGeneratedFrames == nullptr)
+        return;
+
+    auto config = Config::Instance();
+    const int target =
+        std::clamp(config->FGInterpolationCount(config->FSRFGInterpolationCount.value_or_default()), 1,
+                   _maxInterpolationCount);
+
+    if (_framesToInterpolate == target)
+        return;
+
+    LOG_INFO("Interpolation count changed {} -> {}", _framesToInterpolate, target);
+    _custom->setGeneratedFrames(target);
+    _framesToInterpolate = target;
+}
+
+bool FSRFG_Vk::NeedsContextFor(const flag_set<FG_Flags>& flags) const
+{
+    static constexpr std::pair<FG_Flags, uint32_t> createFlags[] = {
+        { FG_Flags::Async, FFX_FRAMEGENERATION_ENABLE_ASYNC_WORKLOAD_SUPPORT },
+        { FG_Flags::DisplayResolutionMVs, FFX_FRAMEGENERATION_ENABLE_DISPLAY_RESOLUTION_MOTION_VECTORS },
+        { FG_Flags::JitteredMVs, FFX_FRAMEGENERATION_ENABLE_MOTION_VECTORS_JITTER_CANCELLATION },
+        { FG_Flags::InvertedDepth, FFX_FRAMEGENERATION_ENABLE_DEPTH_INVERTED },
+        { FG_Flags::InfiniteDepth, FFX_FRAMEGENERATION_ENABLE_DEPTH_INFINITE },
+        { FG_Flags::Hdr, FFX_FRAMEGENERATION_ENABLE_HIGH_DYNAMIC_RANGE },
+    };
+
+    const uint32_t unused = _custom != nullptr ? _custom->unusedCreateFlags : 0;
+
+    return std::ranges::any_of(createFlags,
+                               [&](const auto& flag)
+                               {
+                                   return (unused & flag.second) == 0 &&
+                                          bool(flags & flag.first) != bool(_contextFlags & flag.first);
+                               });
+}
+
 void FSRFG_Vk::OnDeviceCreated(VkDevice device)
 {
     IFGFeature_Vk::OnDeviceCreated(device);
 
     // The previous device may not have been able to run it
     _custom = FfxApiProxy::ActiveCustomFgVk();
+    _maxInterpolationCount = _custom != nullptr ? _custom->maxGeneratedFrames : 1;
 
     if (_custom == nullptr)
         return;
@@ -742,6 +784,7 @@ void FSRFG_Vk::OnDeviceCreated(VkDevice device)
         ImGui::InsertNotification({ ImGuiToastType::Warning, 10000, "This device can't run %s, missing: %s",
                                     _custom->name.c_str(), missing.c_str() });
         _custom = nullptr;
+        _maxInterpolationCount = 1;
     }
 }
 
@@ -1016,7 +1059,7 @@ void FSRFG_Vk::EvaluateState(FG_Constants& fgConstants)
         return;
     }
 
-    if (_fgContext != nullptr && fgConstants.flags != _contextFlags)
+    if (_fgContext != nullptr && NeedsContextFor(fgConstants.flags))
     {
         LOG_DEBUG("FG flags changed, recreating the context");
         state.fgChanged = true;
@@ -1084,6 +1127,8 @@ VkSemaphore FSRFG_Vk::Dispatch(const VkPresentInfoKHR* pPresentInfo)
 
     if (State::Instance().fsrfgFramePaceTuningChanged)
         ConfigureFramePaceTuning();
+
+    UpdateInterpolatedFrameCount();
 
     auto depth = GetResource(FG_ResourceType::Depth, fIndex);
     auto velocity = GetResource(FG_ResourceType::Velocity, fIndex);

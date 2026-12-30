@@ -80,6 +80,10 @@ class FSRFG_Vk : public virtual IFGFeature_Vk
     void ReleaseSwapchainContext();
     ffxReturnCode_t ConfigureEnabled(bool enabled);
     void ConfigureFramePaceTuning();
+    void UpdateInterpolatedFrameCount();
+
+    // Flags that need a new context when they change, a custom provider can say that it ignores some
+    bool NeedsContextFor(const flag_set<FG_Flags>& flags) const;
 
     VkSemaphore Dispatch(const VkPresentInfoKHR* pPresentInfo);
     ffxReturnCode_t DispatchCallback(ffxDispatchDescFrameGeneration* params);
@@ -91,7 +95,7 @@ class FSRFG_Vk : public virtual IFGFeature_Vk
     static VkImageLayout GetLayout(uint32_t state);
 
     // IFGFeature
-    const char* Name() override final { return "FSR-FG"; }
+    const char* Name() override final;
     feature_version Version() override final { return _version; }
 
     bool Present() override final;

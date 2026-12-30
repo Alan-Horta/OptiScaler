@@ -230,6 +230,12 @@ class FfxApiProxy
         return result;
     }
 
+    // Of the output in use, Vulkan's or DX12's
+    static CustomFfxModule* ActiveCustomFg()
+    {
+        return State::Instance().currentVkFG != nullptr ? ActiveCustomFgVk() : ActiveCustomFgDx12();
+    }
+
     // Custom FFX FG picked for FSR FG output (State::activeFsrFgProvider), nullptr for the regular one
     static CustomFfxModule* ActiveCustomFgDx12()
     {
@@ -2569,7 +2575,7 @@ class FfxApiProxy
             if (kind == CustomProviders::Kind::FfxFgVk)
                 it->second.setWindow = (PFN_OptiFgSetWindow) exports(OPTI_FG_SET_WINDOW_NAME);
 
-            if (kind == CustomProviders::Kind::FfxFg)
+            if (kind == CustomProviders::Kind::FfxFg || kind == CustomProviders::Kind::FfxFgVk)
             {
                 auto max = (PFN_OptiFgMaxGeneratedFrames) exports(OPTI_FG_MAX_GENERATED_FRAMES_NAME);
                 auto set = (PFN_OptiFgSetGeneratedFrames) exports(OPTI_FG_SET_GENERATED_FRAMES_NAME);
