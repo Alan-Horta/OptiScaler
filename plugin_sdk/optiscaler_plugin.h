@@ -209,6 +209,12 @@ extern "C"
 #define OPTI_FG_UNUSED_CREATE_FLAGS_NAME "OptiFgUnusedCreateFlags"
     typedef uint32_t (*PFN_OptiFgUnusedCreateFlags)(void);
 
+    // Optional export of a custom ffx_fg_vk dll: gets the HWND of the swapchain right before every creation of its
+    // context, for a dll that presents by its own means. FFX only gives the VkSurfaceKHR, which can't be asked for it.
+    // window is NULL when the surface isn't of a window OptiScaler knows
+#define OPTI_FG_SET_WINDOW_NAME "OptiFgSetWindow"
+    typedef void (*PFN_OptiFgSetWindow)(void* window);
+
 #define OPTI_PLUGIN_INIT_NAME "OptiPluginInit"
 
 #ifdef __cplusplus

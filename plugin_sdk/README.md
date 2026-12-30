@@ -76,6 +76,7 @@ if (OPTI_API_HAS(api, RegisterProvider))
 - The name shows up in the upscaler or FG lists like a `custom/<name>` folder and can be put in `OptiScaler.ini` (`Dx12Upscaler=My Upscaler`). A registered name replaces a folder with the same name.
 - `OptiProvider_Ffx` and `OptiProvider_Dlss` also run in DX11 games through DX12, `OptiProvider_Ffx` in Vulkan games too.
 - `OptiProvider_FfxFg` and `OptiProvider_FfxFgVk` are picked as the FSR FG Provider. They create the frame generation swapchain context as well, so the plugin runs its own swapchain. To go over 2X, export `OptiFgMaxGeneratedFrames` and `OptiFgSetGeneratedFrames` too (custom `ffx_fg` dlls can as well): the game's and the menu's multiplier then reach the provider. `OptiFgUnusedCreateFlags` avoids recreating the context when the game changes a flag the provider ignores.
+- `OptiProvider_FfxFgVk` can export `OptiFgSetWindow` to get the window of the swapchain it's about to create, when it presents without Vulkan.
 - `OptiProvider_Dlssd` runs the game's ray reconstruction, it's picked as the RR upscaler (`RRUpscaler=<name>`).
 - Vulkan FFX providers take the FFX SDK 2.x backend type, `FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK_V2`.
 

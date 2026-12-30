@@ -69,6 +69,9 @@ struct CustomFfxModule
 
     // Creation flags of an FG that can change without a new context, none for the ones that don't say
     uint32_t unusedCreateFlags = 0;
+
+    // Only of a Vulkan FG that wants the window of its swapchain
+    PFN_OptiFgSetWindow setWindow = nullptr;
 };
 
 class FfxApiProxy
@@ -2562,6 +2565,9 @@ class FfxApiProxy
             }
 
             GetMethods(module, exports);
+
+            if (kind == CustomProviders::Kind::FfxFgVk)
+                it->second.setWindow = (PFN_OptiFgSetWindow) exports(OPTI_FG_SET_WINDOW_NAME);
 
             if (kind == CustomProviders::Kind::FfxFg)
             {
