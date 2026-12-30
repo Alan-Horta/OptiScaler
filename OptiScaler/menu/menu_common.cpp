@@ -5931,23 +5931,32 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             RenderFGModeSlider(ctx, "Frame Gen##fsrfg", maxCount,
                                maxCount > 1 ? &config->FSRFGInterpolationCount : nullptr, nullptr, maxCount > 1);
 
-            bool fgAsync = config->FGAsync.value_or_default();
-            if (ImGui::Checkbox("Allow Async", &fgAsync))
-            {
-                config->FGAsync = fgAsync;
+            // A custom FG can say that it makes no use of async
+            const auto customFgDx12 = state.currentVkFG == nullptr ? FfxApiProxy::ActiveCustomFgDx12() : nullptr;
+            const bool showAsync = customFgDx12 == nullptr || (customFgDx12->unusedCreateFlags &
+                                                               FFX_FRAMEGENERATION_ENABLE_ASYNC_WORKLOAD_SUPPORT) == 0;
 
-                if (config->IsFGEnabled())
+            if (showAsync)
+            {
+                bool fgAsync = config->FGAsync.value_or_default();
+                if (ImGui::Checkbox("Allow Async", &fgAsync))
                 {
-                    state.fgChanged = true;
-                    state.scChanged = true;
-                    LOG_DEBUG("Async set FGChanged");
+                    config->FGAsync = fgAsync;
+
+                    if (config->IsFGEnabled())
+                    {
+                        state.fgChanged = true;
+                        state.scChanged = true;
+                        LOG_DEBUG("Async set FGChanged");
+                    }
                 }
+                ShowTooltip("Enable Async for better FG performance\nMight cause crashes, especially with HUD Fix!");
             }
-            ShowTooltip("Enable Async for better FG performance\nMight cause crashes, especially with HUD Fix!");
 
             if (state.amdFlipMeterCreated)
             {
-                ImGui::SameLine(0.0f, 16.0f);
+                if (showAsync)
+                    ImGui::SameLine(0.0f, 16.0f);
 
                 bool disableFlipMetering = config->FSRFGDisableFlipMetering.value_or_default();
                 if (ImGui::Checkbox("Disable HW Flip Metering", &disableFlipMetering))
