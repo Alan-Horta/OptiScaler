@@ -538,6 +538,9 @@ bool FSRFG_Vk::CreateSwapchain(VkDevice device, const VkSwapchainCreateInfoKHR* 
         }
     }
 
+    if (_custom != nullptr && _custom->setWindow != nullptr)
+        _custom->setWindow(VulkanHooks::SurfaceWindow(pCreateInfo->surface));
+
     auto result = _ffxSwapchain->CreateContext(&_swapChainContext, &desc.header, nullptr);
     LOG_INFO("Swapchain context creation result: {}", FfxApiProxy::ReturnCodeToString(result));
 

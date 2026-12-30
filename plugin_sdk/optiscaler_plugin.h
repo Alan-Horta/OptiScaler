@@ -198,6 +198,12 @@ extern "C"
     // Exported by the plugin. Return false to not use the API (nothing registered is kept).
     typedef bool (*PFN_OptiPluginInit)(const OptiPluginApi* api, OptiPlugin* plugin);
 
+    // Optional export of a custom ffx_fg_vk dll: gets the HWND of the swapchain right before every creation of its
+    // context, for a dll that presents by its own means. FFX only gives the VkSurfaceKHR, which can't be asked for it.
+    // window is NULL when the surface isn't of a window OptiScaler knows
+#define OPTI_FG_SET_WINDOW_NAME "OptiFgSetWindow"
+    typedef void (*PFN_OptiFgSetWindow)(void* window);
+
 #define OPTI_PLUGIN_INIT_NAME "OptiPluginInit"
 
 #ifdef __cplusplus

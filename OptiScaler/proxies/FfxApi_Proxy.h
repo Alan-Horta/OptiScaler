@@ -62,6 +62,9 @@ struct CustomFfxModule
     std::string name;
     FfxModule module;
     State::FfxVersionList versions;
+
+    // Only of a Vulkan FG that wants the window of its swapchain
+    PFN_OptiFgSetWindow setWindow = nullptr;
 };
 
 class FfxApiProxy
@@ -2555,6 +2558,9 @@ class FfxApiProxy
             }
 
             GetMethods(module, exports);
+
+            if (kind == CustomProviders::Kind::FfxFgVk)
+                it->second.setWindow = (PFN_OptiFgSetWindow) exports(OPTI_FG_SET_WINDOW_NAME);
         }
 
         return module.CreateContext != nullptr && module.Query != nullptr ? &it->second : nullptr;
