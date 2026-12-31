@@ -307,6 +307,8 @@ void FSRFG_Dx12::UpdateInterpolatedFrameCount()
     if (_custom == nullptr || _custom->setGeneratedFrames == nullptr)
         return;
 
+    _maxInterpolationCount = _custom->CurrentMax();
+
     auto config = Config::Instance();
     const int target =
         std::clamp(config->FGInterpolationCount(config->FSRFGInterpolationCount.value_or_default()), 1,

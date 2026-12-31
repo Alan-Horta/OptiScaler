@@ -66,6 +66,15 @@ struct CustomFfxModule
     // Only of an FG that can generate more than one frame per game frame (plugin_sdk/optiscaler_plugin.h)
     int maxGeneratedFrames = 1;
     PFN_OptiFgSetGeneratedFrames setGeneratedFrames = nullptr;
+    PFN_OptiFgCurrentMaxGeneratedFrames currentMaxGeneratedFrames = nullptr;
+
+    // The most it can generate right now
+    int CurrentMax() const
+    {
+        return currentMaxGeneratedFrames != nullptr
+                   ? std::clamp((int) currentMaxGeneratedFrames(), 1, maxGeneratedFrames)
+                   : maxGeneratedFrames;
+    }
 
     // Creation flags of an FG that can change without a new context, none for the ones that don't say
     uint32_t unusedCreateFlags = 0;
@@ -2591,6 +2600,8 @@ class FfxApiProxy
                 {
                     it->second.maxGeneratedFrames = std::clamp((int) max(), 1, 5);
                     it->second.setGeneratedFrames = set;
+                    it->second.currentMaxGeneratedFrames =
+                        (PFN_OptiFgCurrentMaxGeneratedFrames) exports(OPTI_FG_CURRENT_MAX_GENERATED_FRAMES_NAME);
                     LOG_INFO("{} can generate up to {} frames", name, it->second.maxGeneratedFrames);
                 }
 

@@ -202,6 +202,12 @@ extern "C"
 #define OPTI_FG_SET_GENERATED_FRAMES_NAME "OptiFgSetGeneratedFrames"
     typedef void (*PFN_OptiFgSetGeneratedFrames)(uint32_t count);
 
+    // Optional, next to the other two: the most it can generate with its settings of right now, for a dll whose limit
+    // changes while it runs. Asked before every generated frame, so it has to be quick. The FPS limit and the menu
+    // follow it, the user's choice is kept for when the limit goes up again
+#define OPTI_FG_CURRENT_MAX_GENERATED_FRAMES_NAME "OptiFgCurrentMaxGeneratedFrames"
+    typedef uint32_t (*PFN_OptiFgCurrentMaxGeneratedFrames)(void);
+
     // Optional export of a custom ffx_fg(_vk) dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
     // FFX only takes those flags with a new context, so when the game changes one OptiScaler recreates it and pauses
     // for some frames. Not for the ones returned here: the context keeps the flags it was created with.
