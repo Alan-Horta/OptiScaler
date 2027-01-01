@@ -287,8 +287,8 @@ HWND FSRFG_Dx12::Hwnd() { return _hwnd; }
 
 const char* FSRFG_Dx12::Name()
 {
-    // A custom provider isn't always FSR. Its name is set once at startup, so the pointer stays valid
-    return _custom != nullptr ? State::Instance().activeFsrFgProvider.c_str() : "FSR-FG";
+    // A custom provider isn't always FSR. The fallback is set once at startup, so the pointer stays valid
+    return _custom != nullptr ? _custom->CurrentName(State::Instance().activeFsrFgProvider.c_str()) : "FSR-FG";
 }
 
 static void fgLogCallback(uint32_t type, const wchar_t* message)

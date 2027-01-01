@@ -76,6 +76,16 @@ struct CustomFfxModule
                    : maxGeneratedFrames;
     }
 
+    // Only of an FG with several generators
+    PFN_OptiFgCurrentName currentName = nullptr;
+
+    // What to show as its name, fallback has to outlive the returned pointer
+    const char* CurrentName(const char* fallback) const
+    {
+        const char* current = currentName != nullptr ? currentName() : nullptr;
+        return current != nullptr && *current != 0 ? current : fallback;
+    }
+
     // Creation flags of an FG that can change without a new context, none for the ones that don't say
     uint32_t unusedCreateFlags = 0;
 
@@ -2604,6 +2614,8 @@ class FfxApiProxy
                         (PFN_OptiFgCurrentMaxGeneratedFrames) exports(OPTI_FG_CURRENT_MAX_GENERATED_FRAMES_NAME);
                     LOG_INFO("{} can generate up to {} frames", name, it->second.maxGeneratedFrames);
                 }
+
+                it->second.currentName = (PFN_OptiFgCurrentName) exports(OPTI_FG_CURRENT_NAME_NAME);
 
                 if (auto unused = (PFN_OptiFgUnusedCreateFlags) exports(OPTI_FG_UNUSED_CREATE_FLAGS_NAME))
                 {

@@ -731,7 +731,10 @@ bool FSRFG_Vk::Shutdown()
     return true;
 }
 
-const char* FSRFG_Vk::Name() { return _custom != nullptr ? State::Instance().activeFsrFgProvider.c_str() : "FSR-FG"; }
+const char* FSRFG_Vk::Name()
+{
+    return _custom != nullptr ? _custom->CurrentName(State::Instance().activeFsrFgProvider.c_str()) : "FSR-FG";
+}
 
 void FSRFG_Vk::UpdateInterpolatedFrameCount()
 {

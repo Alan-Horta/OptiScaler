@@ -208,6 +208,11 @@ extern "C"
 #define OPTI_FG_CURRENT_MAX_GENERATED_FRAMES_NAME "OptiFgCurrentMaxGeneratedFrames"
     typedef uint32_t (*PFN_OptiFgCurrentMaxGeneratedFrames)(void);
 
+    // Optional export of a custom ffx_fg(_vk) dll with several generators: the name of the one in use, shown in the FPS
+    // overlay instead of the folder's. Asked every time it's drawn, the text has to stay valid for the process' lifetime
+#define OPTI_FG_CURRENT_NAME_NAME "OptiFgCurrentName"
+    typedef const char* (*PFN_OptiFgCurrentName)(void);
+
     // Optional export of a custom ffx_fg(_vk) dll: the FFX_FRAMEGENERATION_ENABLE_* creation flags it makes no use of, ORed.
     // FFX only takes those flags with a new context, so when the game changes one OptiScaler recreates it and pauses
     // for some frames. Not for the ones returned here: the context keeps the flags it was created with.
