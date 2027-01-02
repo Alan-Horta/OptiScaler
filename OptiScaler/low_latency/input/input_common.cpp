@@ -12,6 +12,7 @@
 #include <low_latency/low_latency_tech/ll_reflex_vk.h>
 #include <low_latency/low_latency_tech/ll_antilag_vk.h>
 #include <low_latency/low_latency_tech/ll_fps_limiter.h>
+#include <hooks/FG_Hooks.h>
 #include <hooks/Vulkan_Hooks.h>
 #include <misc/FrameLimit.h>
 #include <inputs/FG/XeFG_Inputs_Dx12.h>
@@ -437,6 +438,11 @@ bool InputCommon::update_low_latency_tech(IUnknown* pDevice, API api, std::optio
         else
             return false;
     }
+
+    // Overlays on the frame generation's swapchain (RTSS) call Reflex with its device. On another GPU the output can't
+    // run on it, the game's calls start and switch the output.
+    if (!mode.has_value() && FGHooks::IsOtherGpuFGDevice(pDevice))
+        return true;
 
     if (mode.has_value())
         desiredMode = mode.value();

@@ -31,6 +31,9 @@ class FGHooks
     // True for a queue of the GPU the FG swapchain presents from, when that isn't the game's GPU
     static bool IsOtherGpuFGOutput(IUnknown* presentQueue);
 
+    // Is it the device FG presents from, on another GPU than the game's
+    static bool IsOtherGpuFGDevice(IUnknown* device);
+
     // Releases a kept FG swapchain the game dropped, when a swapchain is created for another window or queue
     static void ReleaseUnusableFGSwapchain(HWND hwnd, IUnknown* pDevice);
 

@@ -78,6 +78,11 @@ static bool IsSameDevice(ID3D12CommandQueue* queue, ID3D12CommandQueue* otherQue
 // Device the FG swapchain presents from when it isn't the game's, only compared and never used
 static std::atomic<ID3D12Device*> otherGpuOutputDevice = nullptr;
 
+bool FGHooks::IsOtherGpuFGDevice(IUnknown* device)
+{
+    return device != nullptr && device == otherGpuOutputDevice.load();
+}
+
 // Doesn't need a current FG swapchain, the library can still present while its context is destroyed
 bool FGHooks::IsOtherGpuFGOutput(IUnknown* presentQueue)
 {
